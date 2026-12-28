@@ -119,17 +119,15 @@ class _PageAccueilState extends State<PageAccueil> {
                 ),
               ),
               const SizedBox(height: 12),
-              Text(
-                nom,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: StylesTexte.titreCarte,
-              ),
+              // Le nom s'écrit en entier, même s'il est long
+              Text(nom, style: StylesTexte.titreCarte),
               const SizedBox(height: 2),
               Text(
                 '${docs.length} ${docs.length > 1 ? 'documents' : 'document'}',
                 style: StylesTexte.detail.copyWith(color: s.onSurfaceVariant),
               ),
+              const SizedBox(height: 12),
+              // Spacer pousse la barre de couleurs tout en bas de la carte
               const Spacer(),
               _barreTypes(context, docs),
             ],
@@ -137,6 +135,39 @@ class _PageAccueilState extends State<PageAccueil> {
         ),
       ),
     );
+  }
+
+  // Les cartes sur 2 colonnes. Chaque ligne prend la hauteur de sa carte
+  // la plus haute (IntrinsicHeight), pour que les noms longs ne soient pas coupés.
+  Widget _grille(BuildContext context, List<Map<String, dynamic>> matieres) {
+    final List<Widget> lignes = [];
+
+    // On avance de 2 en 2 : une ligne = deux cartes
+    for (int i = 0; i < matieres.length; i += 2) {
+      final bool aUnVoisin = i + 1 < matieres.length;
+
+      lignes.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: _carteMatiere(context, matieres[i], i)),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: aUnVoisin
+                      ? _carteMatiere(context, matieres[i + 1], i + 1)
+                      : const SizedBox(),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Column(children: lignes);
   }
 
   @override
@@ -189,11 +220,16 @@ class _PageAccueilState extends State<PageAccueil> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      '$filiere · $niveau',
-                      style: StylesTexte.texte.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: s.onPrimaryContainer,
+                    // Flexible : si le texte est trop long, il est coupé avec "…"
+                    Flexible(
+                      child: Text(
+                        '$filiere · $niveau',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: StylesTexte.texte.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: s.onPrimaryContainer,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 6),
@@ -223,20 +259,7 @@ class _PageAccueilState extends State<PageAccueil> {
               ),
             )
           else
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: matieres.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                crossAxisSpacing: 14,
-                mainAxisSpacing: 14,
-                mainAxisExtent: 160,
-              ),
-              itemBuilder: (context, index) {
-                return _carteMatiere(context, matieres[index], index);
-              },
-            ),
+            _grille(context, matieres),
         ],
       ),
     );
