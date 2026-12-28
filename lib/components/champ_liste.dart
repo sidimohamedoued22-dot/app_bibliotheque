@@ -45,13 +45,22 @@ class ChampListe extends StatelessWidget {
             child: DropdownButton<String>(
               isExpanded: true,
               value: valeurSure,
-              hint: Text(indice, style: TextStyle(color: s.onSurfaceVariant)),
+              hint: Text(
+                indice,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: s.onSurfaceVariant),
+              ),
               icon: const Icon(Icons.keyboard_arrow_down),
               borderRadius: BorderRadius.circular(12),
               dropdownColor: s.surface,
               style: StylesTexte.texte.copyWith(fontSize: 16, color: s.onSurface),
               items: elements.map((e) {
-                return DropdownMenuItem<String>(value: e, child: Text(e));
+                return DropdownMenuItem<String>(
+                  value: e,
+                  // Les noms longs sont coupés avec "…" au lieu de déborder
+                  child: Text(e, maxLines: 1, overflow: TextOverflow.ellipsis),
+                );
               }).toList(),
               // onChanged: null désactive la liste
               onChanged: actif ? onChanged : null,
