@@ -1,136 +1,172 @@
-RELAIS : Bibliothèque numérique collaborative pour étudiants
- Présentation du projet
+# Relais
 
-Relais est une application multiplateforme développée avec Flutter et Dart, conçue pour faciliter l'accès, l'organisation et le partage des ressources pédagogiques entre étudiants.
+Application mobile Flutter qui permet aux étudiants ingénieurs de l'ESMT de partager et de retrouver leurs cours, TD, TP et épreuves au même endroit.
 
-Elle permet aux étudiants de retrouver leurs supports de cours, travaux dirigés (TD), travaux pratiques (TP) et anciennes épreuves dans un espace numérique organisé selon leur filière, leur niveau d'études et leurs matières.
+## Pourquoi Relais ?
 
-L'objectif principal est de centraliser les documents académiques afin de simplifier leur consultation et de favoriser l'entraide entre étudiants.
+Les supports de cours circulent souvent entre messageries, clés USB et dossiers Drive séparés : on les perd, et les nouveaux étudiants ne savent pas où chercher. Relais les classe par **filière, niveau, matière et type**, pour que chaque promotion profite de ce que les autres ont partagé.
 
- Objectifs du projet
+L'application n'héberge pas les fichiers. Chaque document est un **lien** (Google Drive, par exemple) accompagné de ses informations.
 
-Le projet Relais poursuit plusieurs objectifs :
+## Classement des documents
 
-Centraliser les ressources pédagogiques dans une bibliothèque numérique.
-Faciliter l'accès aux documents selon la filière et le niveau d'études.
-Encourager le partage de connaissances entre étudiants.
-Simplifier la recherche de cours, TD, TP et épreuves.
-Offrir une interface intuitive et adaptée aux besoins des étudiants.
-Fonctionnalités principales
-1.  Inscription des étudiants
+- **Filières** : Télécoms et Services, Intelligence Artificielle, Ingénieur d'Affaires
+- **Niveaux** : INGC 1, INGC 2, INGC 3
+- **Matières** : liste propre à chaque filière et niveau
+- **Types** : Cours, TD, TP, Épreuves
 
-L'application permet de créer un profil étudiant en renseignant :
+## Fonctionnalités et écrans
 
-Prénom et nom
-Adresse e-mail
-Filière
-Niveau d'études
-2.  Page d'accueil
+### Inscription
+L'étudiant saisit son prénom, son nom, son e-mail, sa filière, son niveau et un mot de passe d'au moins 6 caractères, à confirmer.
 
-L'accueil présente les différentes matières correspondant à la filière et au niveau sélectionnés.
+### Connexion
+Avec l'e-mail et le mot de passe. La session est conservée : au démarrage, un étudiant déjà connecté arrive sur l'accueil (une connexion au réseau ou des données en cache sont nécessaires pour relire son profil).
 
-Chaque matière affiche le nombre de documents disponibles.
+### Accueil
+Affiche les matières de la classe de l'étudiant sous forme de cartes, avec le nombre de documents et un petit graphique par type (Cours, TD, TP, Épreuves). Il est possible de consulter une autre classe.
 
-L'étudiant peut également consulter les matières d'une autre classe.
+### Documents d'une matière
+Quatre onglets, un par type. Toucher un document ouvre son lien. Le bouton d'ajout préremplit la filière, le niveau et la matière.
 
-3.  Consultation des documents
+### Recherche
+Cherche dans le titre, la matière, la filière, le niveau et le type.
 
-Les ressources sont classées en quatre catégories :
+### Ajout d'un document
+Titre, lien commençant par `http://` ou `https://`, filière, niveau, matière et type. Le document devient visible par tous les étudiants connectés.
 
-Cours
-Travaux dirigés (TD)
-Travaux pratiques (TP)
-Épreuves d'examens
-4.  Ajout de documents
+### Profil
+Affiche les informations de l'étudiant et la liste de ses documents, qu'il peut supprimer. Il peut modifier son prénom, son nom, sa filière et son niveau (pas son e-mail), et se déconnecter.
 
-Les étudiants peuvent contribuer à la bibliothèque en ajoutant des documents.
+### Navigation et affichage
+Un menu latéral donne accès aux pages principales et à la déconnexion. Un bouton permet de passer du mode clair au mode sombre. Une page 404 gère les adresses inconnues.
 
-Chaque document possède :
+## Technologies
 
-Un titre
-Un lien vers la ressource
-Une filière
-Un niveau
-Une matière
-Un type de document
-5.  Recherche de documents
+| Élément | Rôle |
+|---|---|
+| Flutter / Dart | Interface de l'application |
+| Firebase Authentication | Comptes et connexion |
+| Cloud Firestore | Base de données partagée, mise à jour en temps réel |
+| `shared_preferences` | Copie locale du profil |
+| `url_launcher` | Ouverture des liens |
+| `google_fonts` | Polices |
 
-Un moteur de recherche permet de retrouver des ressources à partir de leur titre, indépendamment de la filière ou du niveau.
+## Organisation du code
 
-6.  Gestion du profil
+```
+lib/
+├── main.dart              démarrage et initialisation de Firebase
+├── firebase_options.dart  configuration générée par FlutterFire
+├── pages/                 les écrans
+├── components/            éléments réutilisables (champs, boutons, cartes, menu)
+├── services/              accès à Firebase et au stockage local
+├── models/                classes Etudiant et Document
+├── data/                  filières, niveaux, matières, types
+└── utils/                 routes, thème, styles, session
+```
 
-Chaque étudiant peut :
+Les pages appellent les **services**, qui communiquent avec Firebase. Les **modèles** définissent la forme des données.
 
-Consulter ses informations personnelles.
-Modifier sa filière et son niveau.
-Retrouver les documents qu'il a ajoutés.
-Se déconnecter.
-7.  Personnalisation
+## Installation
 
-L'application propose :
+Prérequis : Flutter, Android Studio (avec un émulateur ou un téléphone) et un JDK 21.
 
-Un mode clair.
-Un mode sombre.
-Une navigation par menu latéral.
-Une interface organisée autour de cartes et de catégories.
- Technologies utilisées
-Technologie	Utilisation
-Flutter	Développement de l'interface multiplateforme
-Dart	Programmation de l'application
-Material Design	Composants graphiques
-SharedPreferences	Stockage local des informations
-Git	Gestion des versions
-GitHub	Hébergement et collaboration
- Gestion des données
-
-Dans sa version actuelle, Relais utilise des données d'exemple pour présenter les matières et les documents.
-
-Les informations du profil étudiant et les documents ajoutés sont enregistrés localement grâce à SharedPreferences.
-
-Cela permet de retrouver ces informations après la fermeture de l'application.
-
-Limite actuelle : les documents ajoutés ne sont pas automatiquement partagés entre différents utilisateurs ou appareils. Une base de données distante et un service de synchronisation pourront être intégrés ultérieurement.
-
- Installation et exécution
-
-Prérequis :
-
-Flutter SDK
-Dart SDK
-Visual Studio Code ou Android Studio
-Git
-
-1. Cloner le dépôt :
-
-git clone https://github.com/sidimohamedoued22-dot/app_bibliotheque.git
-
-2. Accéder au projet :
-
+```bash
+git clone <adresse-du-dépôt>
 cd app_bibliotheque
-
-3. Installer les dépendances :
-
 flutter pub get
-
-4. Lancer l'application :
-
 flutter run
+```
 
-Pour lancer l'application dans Chrome :
+Pour utiliser un autre projet Firebase : créer le projet, activer la connexion par e-mail et mot de passe, créer la base Firestore, publier les règles ci-dessous, puis lancer `flutterfire configure`.
 
-flutter run -d chrome
- Perspectives d'amélioration
+## Modifications : passage du stockage local à Firebase
 
-Les évolutions envisagées comprennent :
+### Configuration
+- Projet Firebase `relais-esmt`, application Android `sn.esmt.relais` (`applicationId` changé, `namespace` inchangé)
+- Authentication par e-mail et mot de passe
+- Cloud Firestore (édition Standard, base `(default)`)
+- Paquets ajoutés : `firebase_core`, `firebase_auth`, `cloud_firestore`
+- Fichiers générés par `flutterfire configure` : `lib/firebase_options.dart`, `android/app/google-services.json`, `firebase.json`, plugin Google Services dans Gradle
 
-L'intégration d'une base de données centralisée.
-L'authentification sécurisée des étudiants.
-Le partage des documents en temps réel.
-Le téléchargement et la consultation hors ligne des ressources.
-L'ajout de nouvelles filières et de nouveaux niveaux.
-La gestion des documents par des administrateurs.
- Collaboration
+### Code
+| Fichier | Modification |
+|---|---|
+| `lib/main.dart` | Initialise Firebase et recharge le profil si une session existe |
+| `lib/services/auth_service.dart` | Inscription, connexion, chargement et mise à jour du profil, déconnexion ; annule le compte si le profil ne s'enregistre pas |
+| `lib/services/document_service.dart` | Lecture en temps réel, ajout et suppression des documents |
+| `lib/services/stockage_service.dart` | Ne garde plus que la copie locale du profil |
+| `lib/models/document.dart` | Identifiant Firestore, auteur (UID) et date d'ajout |
+| `lib/pages/page_connexion.dart` | Connexion Firebase avec messages d'erreur |
+| `lib/pages/page_inscription.dart` | Mot de passe et confirmation |
+| `lib/pages/page_accueil.dart`, `page_documents.dart`, `page_recherche.dart` | Documents lus depuis Firestore |
+| `lib/pages/page_ajout.dart` | Enregistrement dans Firestore, vérification du lien |
+| `lib/pages/page_profil.dart` | Mes documents, suppression, déconnexion |
+| `lib/pages/page_modifier_profil.dart` | Profil enregistré dans Firestore, e-mail non modifiable |
+| `lib/components/drawer_perso.dart` | La déconnexion du menu déconnecte de Firebase |
+| `lib/components/champ_texte.dart` | Options mot de passe masqué et lecture seule |
+| `test/widget_test.dart` | Test du modèle `Etudiant` |
 
-Ce projet est développé de manière collaborative à l'aide de Git et GitHub.
+## Structure de la base
 
-Chaque membre peut participer à l'amélioration des fonctionnalités, à la correction des erreurs et à l'évolution de l'application.
+```
+etudiants/{uid}
+  prenom, nom, email, filiere, niveau          (string)
+
+documents/{id automatique}
+  titre, lien, filiere, niveau, matiere, type  (string)
+  auteur      (string : UID)
+  dateAjout   (timestamp)
+```
+
+## Règles de sécurité Firestore
+
+À publier dans la console (Firestore > Règles) :
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /etudiants/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    match /documents/{docId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.auteur == request.auth.uid;
+      allow update: if request.auth != null
+        && resource.data.auteur == request.auth.uid
+        && request.resource.data.auteur == request.auth.uid;
+      allow delete: if request.auth != null
+        && resource.data.auteur == request.auth.uid;
+    }
+  }
+}
+```
+
+## Lancer le projet
+
+```bash
+flutter pub get
+flutter analyze
+flutter test
+flutter run
+```
+
+Le build Android avec Gradle 8.12 ne fonctionne pas avec Java 25. Utiliser Java 21 :
+
+```bash
+flutter config --jdk-dir="<chemin du JDK 21>"
+```
+
+## État actuel
+- `flutter analyze` : aucune erreur ni avertissement, seulement des avis de dépréciation de `material.dart`
+- `flutter test` : réussi
+- Build Android : à relancer avec Java 21
+
+## Limites connues
+- Un document créé à la main sans champ `auteur` ne peut pas être supprimé depuis l'application.
+- Sur l'accueil, le nombre affiché additionne Cours, TD, TP et Épreuves.
