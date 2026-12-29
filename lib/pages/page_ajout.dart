@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
-import '../components/bouton_theme.dart';
+import '../components/barre_app.dart';
+import '../components/bouton_degrade.dart';
 import '../components/champ_liste.dart';
 import '../components/champ_texte.dart';
 import '../components/drawer_perso.dart';
+import '../components/fond_page.dart';
 import '../components/message.dart';
 import '../data/donnees_exemples.dart';
 import '../models/document.dart';
@@ -81,7 +83,6 @@ class _PageAjoutState extends State<PageAjout> {
 
   @override
   Widget build(BuildContext context) {
-    final s = Theme.of(context).colorScheme;
     final bool sombre = Theme.of(context).brightness == Brightness.dark;
 
     // Premier affichage : on pré-remplit les choix
@@ -111,132 +112,125 @@ class _PageAjoutState extends State<PageAjout> {
 
     return Scaffold(
       drawer: const DrawerPerso(routeActuelle: Routeur.routeAjout),
-      appBar: AppBar(
-        title: const Text("Ajouter un document"),
-        actions: const [BoutonTheme()],
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ChampTexte(
-              etiquette: "Titre",
-              indice: "Titre du document",
-              controller: titreController,
-              erreur: (tentative && titreController.text.trim().isEmpty)
-                  ? "Le titre est vide"
-                  : null,
-            ),
-            const SizedBox(height: 16),
-            ChampTexte(
-              etiquette: "Lien",
-              indice: "https://…",
-              controller: lienController,
-              clavier: TextInputType.url,
-              erreur: (tentative && lienController.text.trim().isEmpty)
-                  ? "Le lien est vide"
-                  : null,
-            ),
-            const SizedBox(height: 16),
-            ChampListe(
-              etiquette: "Filière",
-              indice: "Choisir la filière",
-              valeur: filiere,
-              elements: DonneesExemples.filieres,
-              onChanged: (valeur) {
-                setState(() {
-                  filiere = valeur;
-                  matiere = null; // la matière dépend de la classe
-                });
-              },
-            ),
-            const SizedBox(height: 16),
-            ChampListe(
-              etiquette: "Niveau",
-              indice: "Choisir le niveau",
-              valeur: niveau,
-              elements: DonneesExemples.niveaux,
-              onChanged: (valeur) {
-                setState(() {
-                  niveau = valeur;
-                  matiere = null;
-                });
-              },
-            ),
-            const SizedBox(height: 16),
-            ChampListe(
-              etiquette: "Matière",
-              indice: "Choisir la matière",
-              valeur: matiere,
-              elements: matieresPossibles,
-              actif: matieresPossibles.isNotEmpty,
-              onChanged: (valeur) {
-                setState(() {
-                  matiere = valeur;
-                });
-              },
-            ),
-            const SizedBox(height: 16),
+      appBar: barreApp(context, titre: "Ajouter un document"),
+      body: FondPage(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ChampTexte(
+                etiquette: "Titre",
+                indice: "Titre du document",
+                controller: titreController,
+                erreur: (tentative && titreController.text.trim().isEmpty)
+                    ? "Le titre est vide"
+                    : null,
+              ),
+              const SizedBox(height: 16),
+              ChampTexte(
+                etiquette: "Lien",
+                indice: "https://…",
+                controller: lienController,
+                clavier: TextInputType.url,
+                erreur: (tentative && lienController.text.trim().isEmpty)
+                    ? "Le lien est vide"
+                    : null,
+              ),
+              const SizedBox(height: 16),
+              ChampListe(
+                etiquette: "Filière",
+                indice: "Choisir la filière",
+                valeur: filiere,
+                elements: DonneesExemples.filieres,
+                onChanged: (valeur) {
+                  setState(() {
+                    filiere = valeur;
+                    matiere = null; // la matière dépend de la classe
+                  });
+                },
+              ),
+              const SizedBox(height: 16),
+              ChampListe(
+                etiquette: "Niveau",
+                indice: "Choisir le niveau",
+                valeur: niveau,
+                elements: DonneesExemples.niveaux,
+                onChanged: (valeur) {
+                  setState(() {
+                    niveau = valeur;
+                    matiere = null;
+                  });
+                },
+              ),
+              const SizedBox(height: 16),
+              ChampListe(
+                etiquette: "Matière",
+                indice: "Choisir la matière",
+                valeur: matiere,
+                elements: matieresPossibles,
+                actif: matieresPossibles.isNotEmpty,
+                onChanged: (valeur) {
+                  setState(() {
+                    matiere = valeur;
+                  });
+                },
+              ),
+              const SizedBox(height: 16),
 
-            // Choix du type : 4 pastilles de couleur
-            Text(
-              "Type",
-              style: StylesTexte.texte.copyWith(fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                for (final t in DonneesExemples.types)
-                  Expanded(
-                    child: Padding(
-                      padding: EdgeInsets.only(
-                        right: t == DonneesExemples.types.last ? 0 : 8,
-                      ),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(22),
-                        onTap: () {
-                          setState(() {
-                            type = t;
-                          });
-                        },
-                        child: Container(
-                          height: 44,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: CouleursType.fond(t, sombre),
-                            borderRadius: BorderRadius.circular(22),
-                            border: Border.all(
-                              // contour épais seulement sur le type choisi
-                              color: type == t
-                                  ? CouleursType.texte(t, sombre)
-                                  : Colors.transparent,
-                              width: 2,
+              // Choix du type : 4 pastilles de couleur
+              Text(
+                "Type",
+                style: StylesTexte.texte.copyWith(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  for (final t in DonneesExemples.types)
+                    Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          right: t == DonneesExemples.types.last ? 0 : 8,
+                        ),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(22),
+                          onTap: () {
+                            setState(() {
+                              type = t;
+                            });
+                          },
+                          child: Container(
+                            height: 44,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: CouleursType.fond(t, sombre),
+                              borderRadius: BorderRadius.circular(22),
+                              border: Border.all(
+                                // contour épais seulement sur le type choisi
+                                color: type == t
+                                    ? CouleursType.texte(t, sombre)
+                                    : Colors.transparent,
+                                width: 2,
+                              ),
                             ),
-                          ),
-                          child: Text(
-                            t,
-                            style: StylesTexte.texte.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: CouleursType.texte(t, sombre),
+                            child: Text(
+                              t,
+                              style: StylesTexte.texte.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: CouleursType.texte(t, sombre),
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 24),
-
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: _ajouter,
-                child: const Text("Ajouter"),
+                ],
               ),
-            ),
-          ],
+              const SizedBox(height: 24),
+
+              BoutonDegrade(texte: "Ajouter", onPressed: _ajouter),
+            ],
+          ),
         ),
       ),
     );

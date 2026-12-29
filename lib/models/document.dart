@@ -34,6 +34,20 @@ class Document {
     return 'https://$l';
   }
 
+  // Le même document, mais avec un autre auteur.
+  // Sert quand l'étudiant change son email : ses documents le suivent.
+  Document avecAuteur(String nouvelAuteur) {
+    return Document(
+      titre: titre,
+      lien: lien,
+      filiere: filiere,
+      niveau: niveau,
+      matiere: matiere,
+      type: type,
+      auteur: nouvelAuteur,
+    );
+  }
+
   Map<String, dynamic> toMap() {
     return {
       'titre': titre,

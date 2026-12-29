@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
-import '../components/bouton_theme.dart';
+import '../components/barre_app.dart';
+import '../components/bouton_degrade.dart';
 import '../components/carte_document.dart';
 import '../components/etat_vide.dart';
+import '../components/fond_page.dart';
 import '../data/donnees_exemples.dart';
 import '../models/document.dart';
 import '../utils/routeur.dart';
@@ -56,51 +58,51 @@ class _PageDocumentsState extends State<PageDocuments> {
     return DefaultTabController(
       length: types.length,
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(matiere),
-          actions: const [BoutonTheme()],
-        ),
-
-        floatingActionButton: FloatingActionButton(
+        appBar: barreApp(context, titre: matiere),
+        floatingActionButton: FabDegrade(
           tooltip: "Ajouter un document",
           onPressed: () => _ouvrirAjout(args),
-          child: const Icon(Icons.add, size: 28),
         ),
+        body: FondPage(
+          child: Column(
+            children: [
+              // Les 4 onglets
+              Container(
+                decoration: BoxDecoration(
+                  border: Border(bottom: BorderSide(color: s.outline)),
+                ),
+                // Material : pour que l'effet au toucher soit visible sur les onglets
+                child: Material(
+                  color: Colors.transparent,
+                  child: TabBar(
+                  indicatorSize: TabBarIndicatorSize.tab,
+                  indicatorWeight: 3,
+                  indicatorColor: s.secondary,
+                  dividerColor: Colors.transparent,
+                  labelColor: s.secondary,
+                  unselectedLabelColor: s.onSurfaceVariant,
+                  labelStyle: StylesTexte.texte
+                      .copyWith(fontSize: 15, fontWeight: FontWeight.w600),
+                  unselectedLabelStyle: StylesTexte.texte
+                      .copyWith(fontSize: 15, fontWeight: FontWeight.w600),
+                  tabs: [
+                    for (final t in types) Tab(text: t),
+                  ],
+                  ),
+                ),
+              ),
 
-        body: Column(
-          children: [
-            // Les 4 onglets
-            Container(
-              decoration: BoxDecoration(
-                color: s.surface,
-                border: Border(bottom: BorderSide(color: s.outline)),
+              // Le contenu de chaque onglet
+              Expanded(
+                child: TabBarView(
+                  children: [
+                    for (final t in types)
+                      _construireListe(tous.where((d) => d.type == t).toList(), t, args),
+                  ],
+                ),
               ),
-              child: TabBar(
-                indicatorSize: TabBarIndicatorSize.tab,
-                indicatorWeight: 3,
-                indicatorColor: s.primary,
-                dividerColor: Colors.transparent,
-                labelColor: s.primary,
-                unselectedLabelColor: s.onSurfaceVariant,
-                labelStyle: StylesTexte.texte.copyWith(fontSize: 15, fontWeight: FontWeight.w600),
-                unselectedLabelStyle:
-                    StylesTexte.texte.copyWith(fontSize: 15, fontWeight: FontWeight.w600),
-                tabs: [
-                  for (final t in types) Tab(text: t),
-                ],
-              ),
-            ),
-
-            // Le contenu de chaque onglet
-            Expanded(
-              child: TabBarView(
-                children: [
-                  for (final t in types)
-                    _construireListe(tous.where((d) => d.type == t).toList(), t, args),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

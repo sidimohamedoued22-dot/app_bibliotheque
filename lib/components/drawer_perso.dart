@@ -4,6 +4,7 @@ import '../utils/routeur.dart';
 import '../utils/session.dart';
 import '../utils/styles_texte.dart';
 import '../utils/theme_perso.dart';
+import 'avatar_initiales.dart';
 
 // Le menu de gauche.
 // routeActuelle sert à mettre en évidence la page où l'on se trouve.
@@ -51,15 +52,22 @@ class DrawerPerso extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final etudiant = Session.etudiant;
+    final bool sombre = Theme.of(context).brightness == Brightness.dark;
 
     return Drawer(
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
-          // En-tête indigo avec le profil
+          // En-tête dégradé avec le profil
           Container(
             width: double.infinity,
-            color: ThemePerso.indigo,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: ThemePerso.degradeBarre(sombre),
+              ),
+            ),
             padding: EdgeInsets.fromLTRB(
               20,
               MediaQuery.of(context).padding.top + 28,
@@ -69,17 +77,7 @@ class DrawerPerso extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                CircleAvatar(
-                  radius: 26,
-                  backgroundColor: ThemePerso.ambre,
-                  child: Text(
-                    etudiant?.initiales ?? 'R',
-                    style: StylesTexte.titreSection.copyWith(
-                      color: const Color(0xFF1F2937),
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
+                AvatarInitiales(initiales: etudiant?.initiales ?? 'R'),
                 const SizedBox(height: 14),
                 Text(
                   etudiant?.nomComplet ?? 'Relais',

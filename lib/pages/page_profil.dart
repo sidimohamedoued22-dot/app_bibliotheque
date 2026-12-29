@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
-import '../components/bouton_theme.dart';
+import '../components/avatar_initiales.dart';
+import '../components/barre_app.dart';
 import '../components/carte_document.dart';
-import '../components/dialogue_classe.dart';
 import '../components/drawer_perso.dart';
+import '../components/fond_page.dart';
+import '../components/message.dart';
 import '../data/donnees_exemples.dart';
 import '../models/document.dart';
 import '../services/stockage_service.dart';
 import '../utils/routeur.dart';
 import '../utils/session.dart';
 import '../utils/styles_texte.dart';
-import '../utils/theme_perso.dart';
 
 class PageProfil extends StatefulWidget {
   const PageProfil({super.key});
@@ -19,24 +20,52 @@ class PageProfil extends StatefulWidget {
 }
 
 class _PageProfilState extends State<PageProfil> {
-  // Ouvre la fenêtre pour changer de filière / niveau
-  Future<void> _modifierClasse() async {
-    final etudiant = Session.etudiant;
-    if (etudiant == null) return;
-
-    final choix = await choisirClasse(
-      context,
-      titre: "Modifier ma classe",
-      filiere: etudiant.filiere,
-      niveau: etudiant.niveau,
-    );
-    if (choix == null || !mounted) return;
-
-    final modifie = etudiant.avecClasse(choix['filiere']!, choix['niveau']!);
-    setState(() {
-      Session.etudiant = modifie;
+  // Ouvre la page de modification, puis rafraîchit le profil au retour
+  void _modifierProfil() {
+    Navigator.pushNamed(context, Routeur.routeModifierProfil).then((valeur) {
+      setState(() {});
     });
-    StockageService.sauverEtudiant(modifie);
+  }
+
+  // Demande confirmation, puis supprime le document
+  Future<void> _supprimer(Document document) async {
+    final s = Theme.of(context).colorScheme;
+
+    final bool? confirme = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          backgroundColor: s.surface,
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text("Supprimer ce document ?", style: StylesTexte.titreSection),
+          content: Text(
+            "« ${document.titre} » sera retiré de l'application.",
+            style: StylesTexte.texte,
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text("Annuler"),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              style: TextButton.styleFrom(foregroundColor: s.error),
+              child: const Text("Supprimer"),
+            ),
+          ],
+        );
+      },
+    );
+
+    // Pendant que la fenêtre était ouverte, la page a pu être fermée
+    if (confirme != true || !mounted) return;
+
+    setState(() {
+      DonneesExemples.documents.remove(document);
+    });
+    StockageService.sauverDocuments();
+    Message.succes(context, "Document supprimé");
   }
 
   void _deconnecter() {
@@ -52,6 +81,7 @@ class _PageProfilState extends State<PageProfil> {
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
+    final bool sombre = Theme.of(context).brightness == Brightness.dark;
     final etudiant = Session.etudiant;
 
     // Les documents ajoutés par cet étudiant
@@ -61,68 +91,61 @@ class _PageProfilState extends State<PageProfil> {
 
     return Scaffold(
       drawer: const DrawerPerso(routeActuelle: Routeur.routeProfil),
-      appBar: AppBar(
-        title: const Text("Mon profil"),
-        actions: const [BoutonTheme()],
-      ),
-      body: etudiant == null
-          ? const SizedBox()
-          : ListView(
-              padding: const EdgeInsets.all(20),
-              children: [
-                // Rond avec les initiales + nom + email
-                Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 35,
-                      backgroundColor: ThemePerso.ambre,
-                      child: Text(
-                        etudiant.initiales,
-                        style: StylesTexte.titreEcran.copyWith(
-                          fontSize: 26,
-                          color: const Color(0xFF1F2937),
+      appBar: barreApp(context, titre: "Mon profil"),
+      body: FondPage(
+        child: etudiant == null
+            ? const SizedBox()
+            : ListView(
+                padding: const EdgeInsets.all(20),
+                children: [
+                  // Rond avec les initiales + nom + email
+                  Row(
+                    children: [
+                      AvatarInitiales(initiales: etudiant.initiales, rayon: 35),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              etudiant.nomComplet,
+                              style: StylesTexte.titreSection.copyWith(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              etudiant.email,
+                              style: StylesTexte.texte.copyWith(
+                                fontSize: 15,
+                                color: s.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            etudiant.nomComplet,
-                            style: StylesTexte.titreSection.copyWith(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            etudiant.email,
-                            style: StylesTexte.texte.copyWith(
-                              fontSize: 15,
-                              color: s.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-
-                // Carte avec la filière, le niveau et le bouton de modification
-                Card(
-                  elevation: 0,
-                  margin: EdgeInsets.zero,
-                  color: s.surface,
-                  surfaceTintColor: Colors.transparent,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    side: BorderSide(color: s.outline),
+                    ],
                   ),
-                  child: Padding(
+                  const SizedBox(height: 20),
+
+                  // Carte avec la filière, le niveau et le bouton de modification
+                  Container(
                     padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: s.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: s.outline),
+                      boxShadow: sombre
+                          ? []
+                          : const [
+                              BoxShadow(
+                                color: Color(0x141F2A6D),
+                                blurRadius: 18,
+                                offset: Offset(0, 6),
+                              ),
+                            ],
+                    ),
                     child: Column(
                       children: [
                         Row(
@@ -144,44 +167,49 @@ class _PageProfilState extends State<PageProfil> {
                         SizedBox(
                           width: double.infinity,
                           child: OutlinedButton(
-                            onPressed: _modifierClasse,
-                            child: const Text("Modifier ma classe"),
+                            onPressed: _modifierProfil,
+                            child: const Text("Modifier mon profil"),
                           ),
                         ),
                       ],
                     ),
                   ),
-                ),
-                const SizedBox(height: 24),
+                  const SizedBox(height: 24),
 
-                Text("Mes documents ajoutés", style: StylesTexte.titreSection),
-                const SizedBox(height: 12),
+                  Text("Mes documents ajoutés", style: StylesTexte.titreSection),
+                  const SizedBox(height: 12),
 
-                if (mesDocuments.isEmpty)
-                  Text(
-                    "Tu n'as encore rien ajouté.",
-                    style: StylesTexte.texte.copyWith(color: s.onSurfaceVariant),
-                  )
-                else
-                  for (final doc in mesDocuments) CarteDocument(document: doc),
+                  if (mesDocuments.isEmpty)
+                    Text(
+                      "Tu n'as encore rien ajouté.",
+                      style: StylesTexte.texte.copyWith(color: s.onSurfaceVariant),
+                    )
+                  else
+                    for (final doc in mesDocuments)
+                      CarteDocument(
+                        document: doc,
+                        // La corbeille : un clic demande confirmation
+                        onSupprimer: () => _supprimer(doc),
+                      ),
 
-                const SizedBox(height: 12),
+                  const SizedBox(height: 12),
 
-                // Bouton rouge
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: _deconnecter,
-                    icon: const Icon(Icons.logout),
-                    label: const Text("Se déconnecter"),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: s.error,
-                      side: BorderSide(color: s.error),
+                  // Bouton rouge
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: _deconnecter,
+                      icon: const Icon(Icons.logout),
+                      label: const Text("Se déconnecter"),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: s.error,
+                        side: BorderSide(color: s.error),
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
+      ),
     );
   }
 

@@ -22,6 +22,7 @@ class EtatVide extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
+    final bool sombre = Theme.of(context).brightness == Brightness.dark;
 
     return Center(
       child: Padding(
@@ -33,8 +34,14 @@ class EtatVide extends StatelessWidget {
               width: 96,
               height: 96,
               decoration: BoxDecoration(
-                color: s.primaryContainer,
                 shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: sombre
+                      ? const [Color(0xFF1C2C5A), Color(0xFF22402A)]
+                      : const [Color(0xFFE3EEFB), Color(0xFFE9F5DA)],
+                ),
               ),
               child: Icon(icone, size: 44, color: s.primary),
             ),

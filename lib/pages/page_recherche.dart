@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import '../components/bouton_theme.dart';
+import '../components/barre_app.dart';
 import '../components/carte_document.dart';
 import '../components/champ_recherche.dart';
 import '../components/drawer_perso.dart';
 import '../components/etat_vide.dart';
+import '../components/fond_page.dart';
 import '../data/donnees_exemples.dart';
 import '../models/document.dart';
 import '../utils/routeur.dart';
@@ -68,25 +69,24 @@ class _PageRechercheState extends State<PageRecherche> {
 
     return Scaffold(
       drawer: const DrawerPerso(routeActuelle: Routeur.routeRecherche),
-      appBar: AppBar(
-        title: const Text("Recherche"),
-        actions: const [BoutonTheme()],
-      ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(20),
-            child: ChampRecherche(
-              indice: "Titre du document",
-              onChanged: (valeur) {
-                setState(() {
-                  texte = valeur;
-                });
-              },
+      appBar: barreApp(context, titre: "Recherche"),
+      body: FondPage(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: ChampRecherche(
+                indice: "Titre du document",
+                onChanged: (valeur) {
+                  setState(() {
+                    texte = valeur;
+                  });
+                },
+              ),
             ),
-          ),
-          Expanded(child: contenu),
-        ],
+            Expanded(child: contenu),
+          ],
+        ),
       ),
     );
   }

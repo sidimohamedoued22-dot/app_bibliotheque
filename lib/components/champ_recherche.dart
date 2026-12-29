@@ -20,6 +20,7 @@ class ChampRecherche extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
+    final bool sombre = Theme.of(context).brightness == Brightness.dark;
 
     OutlineInputBorder bordure(Color couleur, [double epaisseur = 1]) {
       return OutlineInputBorder(
@@ -28,22 +29,37 @@ class ChampRecherche extends StatelessWidget {
       );
     }
 
-    return TextField(
-      readOnly: lectureSeule,
-      showCursor: !lectureSeule,
-      onTap: onTap,
-      onChanged: onChanged,
-      style: StylesTexte.texte.copyWith(fontSize: 16),
-      decoration: InputDecoration(
-        hintText: indice,
-        hintStyle: TextStyle(color: s.onSurfaceVariant),
-        prefixIcon: Icon(Icons.search, color: s.onSurface),
-        filled: true,
-        fillColor: s.surface,
-        contentPadding: const EdgeInsets.symmetric(vertical: 16),
-        border: bordure(s.outline),
-        enabledBorder: bordure(s.outline),
-        focusedBorder: bordure(s.primary, 2),
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(30),
+        // Une ombre douce en mode clair seulement
+        boxShadow: sombre
+            ? []
+            : const [
+                BoxShadow(
+                  color: Color(0x241F2A6D),
+                  blurRadius: 18,
+                  offset: Offset(0, 6),
+                ),
+              ],
+      ),
+      child: TextField(
+        readOnly: lectureSeule,
+        showCursor: !lectureSeule,
+        onTap: onTap,
+        onChanged: onChanged,
+        style: StylesTexte.texte.copyWith(fontSize: 16),
+        decoration: InputDecoration(
+          hintText: indice,
+          hintStyle: TextStyle(color: s.onSurfaceVariant),
+          prefixIcon: Icon(Icons.search, color: s.onSurface),
+          filled: true,
+          fillColor: s.surface,
+          contentPadding: const EdgeInsets.symmetric(vertical: 16),
+          border: bordure(s.outline),
+          enabledBorder: bordure(s.outline),
+          focusedBorder: bordure(s.primary, 2),
+        ),
       ),
     );
   }

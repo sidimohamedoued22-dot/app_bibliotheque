@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../components/bouton_theme.dart';
 import '../components/champ_recherche.dart';
 import '../components/dialogue_classe.dart';
 import '../components/drawer_perso.dart';
 import '../components/etat_vide.dart';
+import '../components/fond_page.dart';
+import '../components/vagues.dart';
 import '../data/donnees_exemples.dart';
 import '../models/document.dart';
 import '../utils/couleurs_type.dart';
 import '../utils/routeur.dart';
 import '../utils/session.dart';
 import '../utils/styles_texte.dart';
+import '../utils/theme_perso.dart';
 
 class PageAccueil extends StatefulWidget {
   const PageAccueil({super.key});
@@ -19,6 +23,9 @@ class PageAccueil extends StatefulWidget {
 }
 
 class _PageAccueilState extends State<PageAccueil> {
+  // Sert à ouvrir le menu depuis notre propre bouton (cette page n'a pas d'AppBar)
+  final GlobalKey<ScaffoldState> _cle = GlobalKey<ScaffoldState>();
+
   // La classe qu'on regarde (au début : celle de l'étudiant)
   late String filiere;
   late String niveau;
@@ -31,106 +38,256 @@ class _PageAccueilState extends State<PageAccueil> {
     niveau = etudiant?.niveau ?? DonneesExemples.niveaux.first;
   }
 
-  // La petite barre de couleurs sous une matière :
-  // un morceau par type, proportionnel au nombre de documents
-  Widget _barreTypes(BuildContext context, List<Document> docs) {
-    final List<Widget> morceaux = [];
+  // Le grand en-tête dégradé : menu, titre, bonjour et pastille de la classe
+  Widget _entete(BuildContext context, String prenom) {
+    final bool sombre = Theme.of(context).brightness == Brightness.dark;
+    final double haut = MediaQuery.of(context).padding.top;
 
-    for (final type in DonneesExemples.types) {
-      final int nombre = docs.where((d) => d.type == type).length;
-      if (nombre > 0) {
-        morceaux.add(
-          Expanded(
-            flex: nombre,
-            child: Container(
-              height: 6,
-              margin: const EdgeInsets.only(right: 3),
-              decoration: BoxDecoration(
-                color: CouleursType.barre(type),
-                borderRadius: BorderRadius.circular(3),
-              ),
+    return Container(
+      width: double.infinity,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: ThemePerso.degradeBarre(sombre),
+        ),
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(36)),
+      ),
+      child: Stack(
+        children: [
+          // Les lignes ondulées derrière le texte
+          const Positioned.fill(child: Vagues()),
+          Padding(
+            // 44 en bas : la barre de recherche vient se poser sur le bord
+            padding: EdgeInsets.fromLTRB(12, haut + 8, 12, 44),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    IconButton(
+                      tooltip: "Menu",
+                      onPressed: () => _cle.currentState?.openDrawer(),
+                      icon: const Icon(Icons.menu, color: Colors.white),
+                    ),
+                    Expanded(
+                      child: Text(
+                        "Accueil",
+                        textAlign: TextAlign.center,
+                        style: StylesTexte.titreSection.copyWith(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                    const BoutonTheme(couleur: Colors.white),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        "Bonjour $prenom",
+                        style: StylesTexte.titreEcran.copyWith(
+                          fontSize: 30,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      _pastilleClasse(),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  // La pastille de la classe : un clic ouvre le choix d'une autre classe
+  Widget _pastilleClasse() {
+    return InkWell(
+      borderRadius: BorderRadius.circular(20),
+      onTap: () async {
+        final choix = await choisirClasse(
+          context,
+          titre: "Voir une autre classe",
+          filiere: filiere,
+          niveau: niveau,
         );
-      }
+        if (choix != null) {
+          setState(() {
+            filiere = choix['filiere']!;
+            niveau = choix['niveau']!;
+          });
+        }
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: const Color(0x38FFFFFF),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: const Color(0x59FFFFFF)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Flexible : si le texte est trop long, il est coupé avec "…"
+            Flexible(
+              child: Text(
+                '$filiere · $niveau',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: StylesTexte.texte.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            const Icon(Icons.keyboard_arrow_down, size: 20, color: Colors.white),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // Le petit graphique de 4 barres : une par type de document
+  Widget _graphique(List<Document> docs) {
+    final List<int> nombres = [];
+    for (final type in DonneesExemples.types) {
+      nombres.add(docs.where((d) => d.type == type).length);
     }
 
-    // Aucun document : barre grise
-    if (morceaux.isEmpty) {
-      return Container(
-        height: 6,
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.outline,
-          borderRadius: BorderRadius.circular(3),
+    int maximum = 1;
+    for (final n in nombres) {
+      if (n > maximum) maximum = n;
+    }
+
+    final List<Widget> barres = [];
+    for (int i = 0; i < DonneesExemples.types.length; i++) {
+      final double hauteur = nombres[i] == 0 ? 8 : 14 + 32 * nombres[i] / maximum;
+      barres.add(
+        Container(
+          width: 8,
+          height: hauteur,
+          margin: const EdgeInsets.only(left: 5),
+          decoration: BoxDecoration(
+            color: CouleursType.barre(DonneesExemples.types[i]),
+            borderRadius: BorderRadius.circular(4),
+          ),
         ),
       );
     }
 
-    return Row(children: morceaux);
+    return SizedBox(
+      height: 46,
+      child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: barres),
+    );
   }
 
   // La carte d'une matière
   Widget _carteMatiere(BuildContext context, Map<String, dynamic> matiere, int index) {
-    final s = Theme.of(context).colorScheme;
-    final bool sombre = Theme.of(context).brightness == Brightness.dark;
     final String nom = matiere['nom'];
-
-    // On réutilise les 4 couleurs des types, une après l'autre
-    final String typeCouleur = DonneesExemples.types[index % 4];
+    final List<Color> couleurs =
+        ThemePerso.degradesCartes[index % ThemePerso.degradesCartes.length];
 
     final List<Document> docs = DonneesExemples.documents
         .where((d) => d.filiere == filiere && d.niveau == niveau && d.matiere == nom)
         .toList();
 
-    return Card(
-      elevation: 0,
-      margin: EdgeInsets.zero,
-      color: s.surface,
-      surfaceTintColor: Colors.transparent,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: s.outline),
+    // Coins arrondis de tailles différentes, comme dans le design
+    const BorderRadius rayon = BorderRadius.only(
+      topLeft: Radius.circular(14),
+      topRight: Radius.circular(26),
+      bottomRight: Radius.circular(30),
+      bottomLeft: Radius.circular(14),
+    );
+
+    return Container(
+      constraints: const BoxConstraints(minHeight: 150),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: couleurs,
+        ),
+        borderRadius: rayon,
+        boxShadow: [
+          BoxShadow(
+            color: couleurs.last.withAlpha(90),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
-      child: InkWell(
-        onTap: () {
-          Navigator.pushNamed(
-            context,
-            Routeur.routeDocuments,
-            arguments: {'filiere': filiere, 'niveau': niveau, 'matiere': nom},
-          );
-        },
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: CouleursType.fond(typeCouleur, sombre),
-                  borderRadius: BorderRadius.circular(12),
+      child: ClipRRect(
+        borderRadius: rayon,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () {
+              Navigator.pushNamed(
+                context,
+                Routeur.routeDocuments,
+                arguments: {'filiere': filiere, 'niveau': niveau, 'matiere': nom},
+              );
+            },
+            child: Stack(
+              children: [
+                const Positioned.fill(child: Vagues()),
+                Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Carré "verre" avec l'icône
+                          Container(
+                            width: 42,
+                            height: 42,
+                            decoration: BoxDecoration(
+                              color: const Color(0x2EFFFFFF),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: const Color(0x4DFFFFFF)),
+                            ),
+                            child: Icon(matiere['icone'], size: 22, color: Colors.white),
+                          ),
+                          const Spacer(),
+                          _graphique(docs),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      // Spacer pousse le nom tout en bas de la carte
+                      const Spacer(),
+                      // Le nom s'écrit en entier, même s'il est long
+                      Text(
+                        nom,
+                        style: StylesTexte.titreCarte.copyWith(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${docs.length} ${docs.length > 1 ? 'documents' : 'document'}',
+                        style: StylesTexte.texte.copyWith(color: Colors.white),
+                      ),
+                    ],
+                  ),
                 ),
-                child: Icon(
-                  matiere['icone'],
-                  size: 22,
-                  color: CouleursType.texte(typeCouleur, sombre),
-                ),
-              ),
-              const SizedBox(height: 12),
-              // Le nom s'écrit en entier, même s'il est long
-              Text(nom, style: StylesTexte.titreCarte),
-              const SizedBox(height: 2),
-              Text(
-                '${docs.length} ${docs.length > 1 ? 'documents' : 'document'}',
-                style: StylesTexte.detail.copyWith(color: s.onSurfaceVariant),
-              ),
-              const SizedBox(height: 12),
-              // Spacer pousse la barre de couleurs tout en bas de la carte
-              const Spacer(),
-              _barreTypes(context, docs),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -172,7 +329,6 @@ class _PageAccueilState extends State<PageAccueil> {
 
   @override
   Widget build(BuildContext context) {
-    final s = Theme.of(context).colorScheme;
     final String prenom = Session.etudiant?.prenom ?? '';
 
     // Les matières de la classe affichée
@@ -181,86 +337,52 @@ class _PageAccueilState extends State<PageAccueil> {
         .toList();
 
     return Scaffold(
+      key: _cle,
       drawer: const DrawerPerso(routeActuelle: Routeur.routeAccueil),
-      appBar: AppBar(
-        title: const Text("Accueil"),
-        actions: const [BoutonTheme()],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          Text("Bonjour $prenom", style: StylesTexte.titreEcran),
-          const SizedBox(height: 14),
-
-          // La pastille de la classe : un clic ouvre le choix d'une autre classe
-          Align(
-            alignment: Alignment.centerLeft,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(20),
-              onTap: () async {
-                final choix = await choisirClasse(
-                  context,
-                  titre: "Voir une autre classe",
-                  filiere: filiere,
-                  niveau: niveau,
-                );
-                if (choix != null) {
-                  setState(() {
-                    filiere = choix['filiere']!;
-                    niveau = choix['niveau']!;
-                  });
-                }
-              },
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                decoration: BoxDecoration(
-                  color: s.primaryContainer,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Flexible : si le texte est trop long, il est coupé avec "…"
-                    Flexible(
-                      child: Text(
-                        '$filiere · $niveau',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: StylesTexte.texte.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: s.onPrimaryContainer,
-                        ),
-                      ),
+      body: AnnotatedRegion<SystemUiOverlayStyle>(
+        // Icônes blanches dans la barre d'état (le haut de la page est foncé)
+        value: SystemUiOverlayStyle.light,
+        child: FondPage(
+          child: ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              // L'en-tête, avec la barre de recherche posée sur son bord bas.
+              // Le Stack contient l'en-tête + 28 px libres en dessous :
+              // la recherche (56 px de haut) est collée en bas du Stack.
+              Stack(
+                children: [
+                  Column(
+                    children: [
+                      _entete(context, prenom),
+                      const SizedBox(height: 28),
+                    ],
+                  ),
+                  Positioned(
+                    left: 20,
+                    right: 20,
+                    bottom: 0,
+                    child: ChampRecherche(
+                      indice: "Rechercher un document",
+                      lectureSeule: true,
+                      onTap: () => Navigator.pushNamed(context, Routeur.routeRecherche),
                     ),
-                    const SizedBox(width: 6),
-                    Icon(Icons.keyboard_arrow_down, size: 20, color: s.onPrimaryContainer),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ),
-          ),
-          const SizedBox(height: 14),
 
-          // Un clic sur la barre de recherche ouvre la page Recherche
-          ChampRecherche(
-            indice: "Rechercher un document",
-            lectureSeule: true,
-            onTap: () => Navigator.pushNamed(context, Routeur.routeRecherche),
-          ),
-          const SizedBox(height: 20),
-
-          if (matieres.isEmpty)
-            const Padding(
-              padding: EdgeInsets.only(top: 40),
-              child: EtatVide(
-                icone: Icons.menu_book_outlined,
-                titre: "Aucune matière",
-                message: "Il n'y a pas encore de matière pour cette classe.",
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+                child: matieres.isEmpty
+                    ? const EtatVide(
+                        icone: Icons.menu_book_outlined,
+                        titre: "Aucune matière",
+                        message: "Il n'y a pas encore de matière pour cette classe.",
+                      )
+                    : _grille(context, matieres),
               ),
-            )
-          else
-            _grille(context, matieres),
-        ],
+            ],
+          ),
+        ),
       ),
     );
   }
