@@ -7,10 +7,12 @@ import '../components/fond_page.dart';
 import '../components/message.dart';
 import '../data/donnees_exemples.dart';
 import '../models/etudiant.dart';
+import '../services/auth_service.dart';
 import '../services/stockage_service.dart';
 import '../utils/session.dart';
 
-// Modifier son prénom, son nom, son email, sa filière et son niveau.
+// Modifier son prénom, son nom, sa filière et son niveau.
+// L'e-mail sert à se connecter : il est affiché mais non modifiable.
 class PageModifierProfil extends StatefulWidget {
   const PageModifierProfil({super.key});
 
@@ -26,6 +28,9 @@ class _PageModifierProfilState extends State<PageModifierProfil> {
   String? filiere;
   String? niveau;
 
+  // Empêche d'enregistrer deux fois de suite.
+  bool chargement = false;
+
   @override
   void initState() {
     super.initState();
@@ -38,50 +43,42 @@ class _PageModifierProfilState extends State<PageModifierProfil> {
     niveau = etudiant?.niveau;
   }
 
-  bool get emailValide {
-    return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
-        .hasMatch(emailController.text.trim());
-  }
-
   bool get formulaireComplet {
     return prenomController.text.trim().isNotEmpty &&
         nomController.text.trim().isNotEmpty &&
-        emailValide &&
         filiere != null &&
-        niveau != null;
+        niveau != null &&
+        !chargement;
   }
 
-  void _enregistrer() {
+  Future<void> _enregistrer() async {
     final ancien = Session.etudiant;
     if (ancien == null) return;
-
-    final String nouvelEmail = emailController.text.trim();
 
     final Etudiant modifie = Etudiant(
       prenom: prenomController.text.trim(),
       nom: nomController.text.trim(),
-      email: nouvelEmail,
+      email: ancien.email,
       filiere: filiere!,
       niveau: niveau!,
     );
 
-    // L'email sert à retrouver "mes documents".
-    // S'il change, on le change aussi dans les documents déjà ajoutés.
-    if (nouvelEmail != ancien.email) {
-      final documents = DonneesExemples.documents;
-      for (int i = 0; i < documents.length; i++) {
-        if (documents[i].auteur == ancien.email) {
-          documents[i] = documents[i].avecAuteur(nouvelEmail);
-        }
-      }
-      StockageService.sauverDocuments();
+    setState(() => chargement = true);
+
+    try {
+      await AuthService.mettreAJourProfil(modifie);
+      Session.etudiant = modifie;
+      await StockageService.sauverEtudiant(modifie);
+
+      if (!mounted) return;
+      Message.succes(context, "Profil mis à jour");
+      Navigator.pop(context); // retour au profil
+    } catch (e) {
+      if (!mounted) return;
+      Message.erreur(context, "Enregistrement non confirmé : $e");
+    } finally {
+      if (mounted) setState(() => chargement = false);
     }
-
-    Session.etudiant = modifie;
-    StockageService.sauverEtudiant(modifie);
-
-    Message.succes(context, "Profil mis à jour");
-    Navigator.pop(context); // retour au profil
   }
 
   @override
@@ -94,11 +91,6 @@ class _PageModifierProfilState extends State<PageModifierProfil> {
 
   @override
   Widget build(BuildContext context) {
-    final String? erreurEmail =
-        (emailController.text.isNotEmpty && !emailValide)
-            ? "Adresse email invalide"
-            : null;
-
     return Scaffold(
       // Pas de menu ici : la flèche de retour apparaît toute seule
       appBar: barreApp(context, titre: "Modifier mon profil"),
@@ -124,9 +116,7 @@ class _PageModifierProfilState extends State<PageModifierProfil> {
               ChampTexte(
                 etiquette: "Email",
                 controller: emailController,
-                clavier: TextInputType.emailAddress,
-                erreur: erreurEmail,
-                onChanged: (valeur) => setState(() {}),
+                lectureSeule: true,
               ),
               const SizedBox(height: 16),
               ChampListe(
@@ -154,7 +144,7 @@ class _PageModifierProfilState extends State<PageModifierProfil> {
               ),
               const SizedBox(height: 24),
               BoutonDegrade(
-                texte: "Enregistrer",
+                texte: chargement ? "Enregistrement..." : "Enregistrer",
                 onPressed: formulaireComplet ? _enregistrer : null,
               ),
             ],

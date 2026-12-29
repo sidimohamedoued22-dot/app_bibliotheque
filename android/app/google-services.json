@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "93529808071",
+    "project_id": "relais-esmt",
+    "storage_bucket": "relais-esmt.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:93529808071:android:c03c1ba3c8284d88d2b2e2",
+        "android_client_info": {
+          "package_name": "sn.esmt.relais"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBbbTueLmJGA-J9YWZSLAXSP9LEMfg2pAU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

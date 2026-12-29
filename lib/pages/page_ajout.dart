@@ -8,7 +8,7 @@ import '../components/fond_page.dart';
 import '../components/message.dart';
 import '../data/donnees_exemples.dart';
 import '../models/document.dart';
-import '../services/stockage_service.dart';
+import '../services/document_service.dart';
 import '../utils/couleurs_type.dart';
 import '../utils/routeur.dart';
 import '../utils/session.dart';
@@ -33,46 +33,87 @@ class _PageAjoutState extends State<PageAjout> {
   // Devient true quand on a déjà essayé d'ajouter (pour montrer les erreurs)
   bool tentative = false;
 
+  // Empêche plusieurs enregistrements simultanés.
+  bool chargement = false;
+
   // Pour remplir les choix une seule fois au début
   bool _initialise = false;
 
-  void _ajouter() {
-    setState(() {
-      tentative = true;
-    });
+ Future<void> _ajouter() async {
+  // Empêcher les doubles clics.
+  if (chargement) return;
 
-    if (titreController.text.trim().isEmpty ||
-        lienController.text.trim().isEmpty ||
-        filiere == null ||
-        niveau == null ||
-        matiere == null ||
-        type == null) {
-      Message.erreur(context, "Remplis tous les champs");
-      return;
-    }
+  setState(() {
+    tentative = true;
+  });
 
-    DonneesExemples.documents.add(
-      Document(
-        titre: titreController.text.trim(),
-        lien: lienController.text.trim(),
-        filiere: filiere!,
-        niveau: niveau!,
-        matiere: matiere!,
-        type: type!,
-        auteur: Session.etudiant?.email ?? 'inconnu',
-      ),
+  // Vérification des champs obligatoires.
+  if (titreController.text.trim().isEmpty ||
+      lienController.text.trim().isEmpty ||
+      filiere == null ||
+      niveau == null ||
+      matiere == null ||
+      type == null) {
+    Message.erreur(context, "Remplis tous les champs");
+    return;
+  }
+
+  // Vérifier que le lien est une URL HTTP ou HTTPS valide.
+  final lien = lienController.text.trim();
+  final uri = Uri.tryParse(lien);
+
+  if (uri == null ||
+      !uri.hasAuthority ||
+      (uri.scheme != 'https' && uri.scheme != 'http')) {
+    Message.erreur(context, "Entre un lien valide commençant par https://");
+    return;
+  }
+
+  setState(() {
+    chargement = true;
+  });
+
+  try {
+    // Construire le document à enregistrer.
+    final document = Document(
+      titre: titreController.text.trim(),
+      lien: lien,
+      filiere: filiere!,
+      niveau: niveau!,
+      matiere: matiere!,
+      type: type!,
     );
-    StockageService.sauverDocuments();
 
-    Message.succes(context, "Document ajouté");
+    // Enregistrement dans Cloud Firestore.
+    // DocumentService ajoute automatiquement l'UID Firebase
+    // de l'auteur et la date d'ajout.
+    await DocumentService.ajouterDocument(document);
 
-    // On vide le titre et le lien pour pouvoir en ajouter un autre
+    if (!mounted) return;
+
+    Message.succes(context, "Document ajouté dans Firebase");
+
+    // Réinitialiser les champs pour un nouvel ajout.
     setState(() {
       titreController.clear();
       lienController.clear();
       tentative = false;
     });
+  } catch (e) {
+    if (!mounted) return;
+
+    Message.erreur(
+      context,
+      "Impossible d'ajouter le document : $e",
+    );
+  } finally {
+    if (mounted) {
+      setState(() {
+        chargement = false;
+      });
+    }
   }
+}
 
   @override
   void dispose() {
@@ -228,7 +269,17 @@ class _PageAjoutState extends State<PageAjout> {
               ),
               const SizedBox(height: 24),
 
-              BoutonDegrade(texte: "Ajouter", onPressed: _ajouter),
+              if (chargement) ...[
+  const Center(
+    child: CircularProgressIndicator(),
+  ),
+  const SizedBox(height: 16),
+],
+
+BoutonDegrade(
+  texte: chargement ? "Enregistrement..." : "Ajouter",
+  onPressed: chargement ? null : _ajouter,
+),
             ],
           ),
         ),

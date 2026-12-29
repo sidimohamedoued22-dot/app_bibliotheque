@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import '../utils/styles_texte.dart';
 
-// Le style des champs du design : fond de carte, coins de 12 px, bordure fine.
+// Le style des champs du design : fond de carte,
+// coins de 12 px, bordure fine.
 InputDecoration decorationChamp(
   BuildContext context, {
   String? indice,
@@ -43,6 +44,12 @@ class ChampTexte extends StatelessWidget {
   final TextInputType? clavier;
   final TextCapitalization majuscules;
 
+  // Nouveau : permet de masquer un mot de passe.
+  final bool masquerTexte;
+
+  // Le texte est affiché mais ne peut pas être modifié.
+  final bool lectureSeule;
+
   const ChampTexte({
     super.key,
     required this.etiquette,
@@ -52,6 +59,8 @@ class ChampTexte extends StatelessWidget {
     this.onChanged,
     this.clavier,
     this.majuscules = TextCapitalization.none,
+    this.masquerTexte = false,
+    this.lectureSeule = false,
   });
 
   @override
@@ -61,16 +70,31 @@ class ChampTexte extends StatelessWidget {
       children: [
         Text(
           etiquette,
-          style: StylesTexte.texte.copyWith(fontWeight: FontWeight.w600),
+          style: StylesTexte.texte.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
         ),
         const SizedBox(height: 8),
         TextField(
           controller: controller,
+          readOnly: lectureSeule,
           onChanged: onChanged,
           keyboardType: clavier,
           textCapitalization: majuscules,
+
+          // Masque les caractères lorsque masquerTexte est true.
+          obscureText: masquerTexte,
+
+          // Désactive les suggestions pour les mots de passe.
+          autocorrect: !masquerTexte,
+          enableSuggestions: !masquerTexte,
+
           style: StylesTexte.texte.copyWith(fontSize: 16),
-          decoration: decorationChamp(context, indice: indice, erreur: erreur),
+          decoration: decorationChamp(
+            context,
+            indice: indice,
+            erreur: erreur,
+          ),
         ),
       ],
     );

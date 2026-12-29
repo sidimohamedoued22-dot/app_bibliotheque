@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import '../services/auth_service.dart';
 import '../services/stockage_service.dart';
 import '../utils/routeur.dart';
 import '../utils/session.dart';
 import '../utils/styles_texte.dart';
 import '../utils/theme_perso.dart';
 import 'avatar_initiales.dart';
+import 'message.dart';
 
 // Le menu de gauche.
 // routeActuelle sert à mettre en évidence la page où l'on se trouve.
@@ -47,6 +49,23 @@ class DrawerPerso extends StatelessWidget {
     Navigator.pop(context); // ferme le menu
     if (route == routeActuelle) return;
     Navigator.pushNamedAndRemoveUntil(context, route, (predicate) => false);
+  }
+
+  // Déconnecte de Firebase, efface le profil local, puis retourne à la connexion
+  Future<void> _deconnecter(BuildContext context) async {
+    final navigateur = Navigator.of(context);
+    try {
+      await AuthService.deconnecter();
+      await StockageService.supprimerEtudiant();
+      Session.etudiant = null;
+      navigateur.pushNamedAndRemoveUntil(
+        Routeur.routeConnexion,
+        (route) => false,
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      Message.erreur(context, 'Erreur lors de la déconnexion : $e');
+    }
   }
 
   @override
@@ -137,15 +156,7 @@ class DrawerPerso extends StatelessWidget {
             context,
             icone: Icons.logout,
             texte: "Se déconnecter",
-            onTap: () {
-              Session.etudiant = null;
-              StockageService.supprimerEtudiant();
-              Navigator.pushNamedAndRemoveUntil(
-                context,
-                Routeur.routeInscription,
-                (predicate) => false,
-              );
-            },
+            onTap: () => _deconnecter(context),
           ),
         ],
       ),
